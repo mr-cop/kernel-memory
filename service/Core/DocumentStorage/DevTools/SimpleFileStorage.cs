@@ -42,13 +42,13 @@ public class SimpleFileStorage : IDocumentStorage
     /// <inheritdoc />
     public Task CreateIndexDirectoryAsync(string index, CancellationToken cancellationToken = default)
     {
-        return this._fileSystem.CreateVolumeAsync(index, cancellationToken);
+        return this._fileSystem.CreateVolumeAsync(Document.ValidateId(index), cancellationToken);
     }
 
     /// <inheritdoc />
     public Task DeleteIndexDirectoryAsync(string index, CancellationToken cancellationToken = default)
     {
-        return this._fileSystem.DeleteVolumeAsync(index, cancellationToken);
+        return this._fileSystem.DeleteVolumeAsync(Document.ValidateId(index), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -57,7 +57,7 @@ public class SimpleFileStorage : IDocumentStorage
         string documentId,
         CancellationToken cancellationToken = default)
     {
-        return this._fileSystem.CreateDirectoryAsync(index, documentId, cancellationToken);
+        return this._fileSystem.CreateDirectoryAsync(Document.ValidateId(index), Document.ValidateId(documentId), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -66,6 +66,8 @@ public class SimpleFileStorage : IDocumentStorage
         string documentId,
         CancellationToken cancellationToken = default)
     {
+        index = Document.ValidateId(index);
+        documentId = ValidateDocumentId(documentId);
         var files = await this._fileSystem.GetAllFileNamesAsync(index, documentId, cancellationToken).ConfigureAwait(false);
         foreach (string fileName in files)
         {
@@ -82,7 +84,7 @@ public class SimpleFileStorage : IDocumentStorage
         string documentId,
         CancellationToken cancellationToken = default)
     {
-        return this._fileSystem.DeleteDirectoryAsync(index, documentId, cancellationToken);
+        return this._fileSystem.DeleteDirectoryAsync(Document.ValidateId(index), Document.ValidateId(documentId), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -93,6 +95,8 @@ public class SimpleFileStorage : IDocumentStorage
         Stream streamContent,
         CancellationToken cancellationToken = default)
     {
+        index = Document.ValidateId(index);
+        documentId = ValidateDocumentId(documentId);
         await this._fileSystem.CreateDirectoryAsync(volume: index, relPath: documentId, cancellationToken).ConfigureAwait(false);
         await this._fileSystem.WriteFileAsync(volume: index, relPath: documentId, fileName: fileName, streamContent: streamContent, cancellationToken).ConfigureAwait(false);
     }
@@ -108,6 +112,8 @@ public class SimpleFileStorage : IDocumentStorage
         // IMPORTANT: documentId can be empty, e.g. when deleting an index
         ArgumentNullExceptionEx.ThrowIfNullOrEmpty(index, nameof(index), "Index name is empty");
         ArgumentNullExceptionEx.ThrowIfNullOrEmpty(fileName, nameof(fileName), "Filename is empty");
+        index = Document.ValidateId(index);
+        documentId = ValidateDocumentId(documentId);
 
         try
         {
@@ -122,5 +128,11 @@ public class SimpleFileStorage : IDocumentStorage
 
             throw new DocumentStorageFileNotFoundException("File not found");
         }
+    }
+
+    private static string ValidateDocumentId(string documentId)
+    {
+        // Index-deletion pipelines historically store status at the volume root.
+        return string.IsNullOrEmpty(documentId) ? string.Empty : Document.ValidateId(documentId);
     }
 }

@@ -185,6 +185,7 @@ public sealed class MemoryServerless : IKernelMemory
     /// <inheritdoc />
     public Task DeleteDocumentAsync(string documentId, string? index = null, CancellationToken cancellationToken = default)
     {
+        documentId = Document.ValidateId(documentId);
         index = IndexName.CleanName(index, this._defaultIndexName);
         return this._orchestrator.StartDocumentDeletionAsync(documentId: documentId, index: index, cancellationToken);
     }
@@ -195,6 +196,7 @@ public sealed class MemoryServerless : IKernelMemory
         string? index = null,
         CancellationToken cancellationToken = default)
     {
+        documentId = Document.ValidateId(documentId);
         index = IndexName.CleanName(index, this._defaultIndexName);
         return await this._orchestrator.IsDocumentReadyAsync(index: index, documentId, cancellationToken).ConfigureAwait(false);
     }
@@ -205,6 +207,7 @@ public sealed class MemoryServerless : IKernelMemory
         string? index = null,
         CancellationToken cancellationToken = default)
     {
+        documentId = Document.ValidateId(documentId);
         index = IndexName.CleanName(index, this._defaultIndexName);
         try
         {
@@ -224,6 +227,7 @@ public sealed class MemoryServerless : IKernelMemory
         string? index = null,
         CancellationToken cancellationToken = default)
     {
+        documentId = Document.ValidateId(documentId);
         var pipeline = new DataPipeline
         {
             Index = IndexName.CleanName(index, this._defaultIndexName),

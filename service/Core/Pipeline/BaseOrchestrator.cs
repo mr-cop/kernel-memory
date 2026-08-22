@@ -158,6 +158,7 @@ public abstract class BaseOrchestrator : IPipelineOrchestrator, IDisposable
     public async Task<DataPipeline?> ReadPipelineStatusAsync(string index, string documentId, CancellationToken cancellationToken = default)
     {
         index = IndexName.CleanName(index, this._defaultIndexName);
+        documentId = Document.ValidateId(documentId);
 
         try
         {
@@ -310,6 +311,7 @@ public abstract class BaseOrchestrator : IPipelineOrchestrator, IDisposable
     public Task StartDocumentDeletionAsync(string documentId, string? index = null, CancellationToken cancellationToken = default)
     {
         index = IndexName.CleanName(index, this._defaultIndexName);
+        documentId = Document.ValidateId(documentId);
         DataPipeline pipeline = PrepareDocumentDeletion(index: index, documentId: documentId);
         return this.RunPipelineAsync(pipeline, cancellationToken);
     }

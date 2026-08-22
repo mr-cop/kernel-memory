@@ -15,6 +15,8 @@ namespace Microsoft.KernelMemory;
 /// </summary>
 public class Document
 {
+    private const int MaxIdLength = 128;
+
     /// <summary>
     /// Document ID, used also as Pipeline ID.
     /// </summary>
@@ -125,7 +127,8 @@ public class Document
     public static string ValidateId(string? id)
     {
         ArgumentNullExceptionEx.ThrowIfNullOrWhiteSpace(id, nameof(id), "The document ID is empty");
-        ArgumentOutOfRangeExceptionEx.ThrowIfNot(IsValid(id), nameof(id), "The document ID contains invalid chars (allowed: A-B, a-b, 0-9, '.', '_', '-')");
+        ArgumentOutOfRangeExceptionEx.ThrowIfNot(IsValid(id), nameof(id),
+            $"The document ID must contain 1 to {MaxIdLength} characters (allowed: A-Z, a-z, 0-9, '.', '_', '-') and cannot be '.' or '..'");
 
         return id!;
     }
@@ -150,14 +153,14 @@ public class Document
 
     private static bool IsValid(string? value)
     {
-        if (value == null) { return false; }
+        if (value == null || value.Length > MaxIdLength || value is "." or "..") { return false; }
 
         return value.All(IsValidChar);
     }
 
     private static bool IsValidChar(char c)
     {
-        return char.IsLetterOrDigit(c) || c == '_' || c == '-' || c == '.';
+        return c is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '0' and <= '9' or '_' or '-' or '.';
     }
 
     private static string RandomId()

@@ -44,4 +44,18 @@ public class IndexNameTest
     {
         Assert.Throws<ArgumentNullException>(() => IndexName.CleanName(name, defaultName));
     }
+
+    [Theory]
+    [Trait("Category", "UnitTest")]
+    [InlineData(".")]
+    [InlineData("..")]
+    [InlineData("../outside")]
+    [InlineData("a/../../outside")]
+    [InlineData(@"C:\\outside")]
+    [InlineData("/outside")]
+    [InlineData("index∕outside")]
+    public void ItRejectsUnsafeIndexNames(string name)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => IndexName.CleanName(name, "default"));
+    }
 }
