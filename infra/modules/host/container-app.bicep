@@ -27,7 +27,9 @@ param AzureOpenAIEmbedding_Endpoint string
 param AzureOpenAIEmbedding_Deployment string
 param AzureAIDocIntel_Endpoint string
 
+@secure()
 param KernelMemory__ServiceAuthorization__AccessKey1 string
+@secure()
 param KernelMemory__ServiceAuthorization__AccessKey2 string
 
 //////// Previously created resources
@@ -49,6 +51,14 @@ resource kmService 'Microsoft.App/containerApps@2023-05-01' = {
         {
           name: 'appinsights-key'
           value: applicationInsights.properties.InstrumentationKey
+        }
+        {
+          name: 'service-authorization-key-1'
+          value: KernelMemory__ServiceAuthorization__AccessKey1
+        }
+        {
+          name: 'service-authorization-key-2'
+          value: KernelMemory__ServiceAuthorization__AccessKey2
         }
       ]
       registries: []
@@ -119,11 +129,11 @@ resource kmService 'Microsoft.App/containerApps@2023-05-01' = {
             }
             {
               name: 'KernelMemory__ServiceAuthorization__AccessKey1'
-              value: KernelMemory__ServiceAuthorization__AccessKey1
+              secretRef: 'service-authorization-key-1'
             }
             {
               name: 'KernelMemory__ServiceAuthorization__AccessKey2'
-              value: KernelMemory__ServiceAuthorization__AccessKey2
+              secretRef: 'service-authorization-key-2'
             }
             {
               name: 'KernelMemory__DataIngestion__DistributedOrchestration__QueueType'
@@ -204,7 +214,5 @@ resource kmService 'Microsoft.App/containerApps@2023-05-01' = {
 
 output kmServiceName string = kmService.name
 output kmServiceId string = kmService.id
-output kmServiceAccessKey1 string = KernelMemory__ServiceAuthorization__AccessKey1
-output kmServiceAccessKey2 string = KernelMemory__ServiceAuthorization__AccessKey2
 @description('The FQDN of the frontend web app service.')
 output kmServiceFQDN string = kmService.properties.configuration.ingress.fqdn

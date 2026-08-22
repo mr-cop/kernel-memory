@@ -368,9 +368,3 @@ module module_appGateway 'modules/network/app-gateway.bicep' = {
 
 @description('The public IP of the Kernel Memory service.')
 output kmServiceEndpoint string = module_appGateway.outputs.ipAddress
-
-@description('Service Access Key 1.')
-output kmServiceAccessKey1 string = module_containerApp.outputs.kmServiceAccessKey1
-
-@description('Service Access Key 2.')
-output kmServiceAccessKey2 string = module_containerApp.outputs.kmServiceAccessKey2

@@ -244,7 +244,7 @@ Default production logging must not contain user questions, retrieved document c
 
 ## SEC-004 — Remove Azure secret outputs and use secret references
 
-**Status:** OPEN  
+**Status:** PR OPEN
 **Priority:** P0  
 **Severity:** High  
 **Confidence:** High  
@@ -280,19 +280,21 @@ Service credentials must not be exposed through deployment outputs, deployment h
 
 ### Completion record
 
-- [ ] Finding verified
-- [ ] Secret outputs removed
-- [ ] Secret references implemented
-- [ ] IaC validation added
-- [ ] Rotation procedure documented
-- [ ] PR opened
+- [x] Finding verified
+- [x] Secret outputs removed
+- [x] Secret references implemented
+- [x] IaC validation added
+- [x] Rotation procedure documented
+- [ ] PR opened (GitHub remote and PR tooling are unavailable; branch is ready for the Create PR workflow)
 - [ ] PR merged
 - [ ] Existing deployed keys rotated
 - [ ] Revalidated
 
-**PR:**  
-**Commit(s):**  
-**Rotation status:**  
+**PR:** Prepared from `security/SEC-004-azure-secret-handling`; GitHub remote/PR tooling unavailable in this environment.
+**Commit(s):** The SEC-004 remediation commit on `security/SEC-004-azure-secret-handling`.
+**Verification notes:** Confirmed on base commit `2e9cdd6`: both secure root service-key parameters were passed into non-secure Container App module parameters, stored directly in plain Container App environment-variable values, returned from that module, and returned again from the root deployment. The generated ARM template preserved each exposure, so callers able to inspect deployment outputs or Container App environment configuration could recover globally privileged service keys. The remediation preserves the root `secureString` inputs, marks the nested parameters `secureString`, stores each value in the Container App secret collection, changes both application environment entries to `secretRef`, and removes the module and root outputs. The checked-in ARM template is synchronized and an executable static validation checks secure nested parameter types, the absence of secret-derived outputs at every nested deployment, and exact secret-reference wiring. Equivalent outputs and environment entries under `infra/` were searched; unrelated Application Insights and Log Analytics platform configuration and identity/RBAC hardening were not changed. `python3 infra/tests/validate-secret-handling.py`, Python bytecode compilation, `jq` structural checks, `git diff --check`, and a secret-pattern scan passed. Bicep compilation and Azure deployment validation could not run because Azure/Bicep tooling is not installed; downloading the official Bicep binary was blocked by the environment's GitHub HTTP 403 response. .NET validation could not run because `dotnet` is not installed.
+**Residual risk:** Existing deployments and their historical deployment/configuration records can retain the old key values; operators must rotate both keys using the documented procedure, verify the replacements, and revoke the exposed values. Azure deployment and Container App runtime behavior still require validation in a subscription. Container App secrets protect keys from ordinary configuration display but remain accessible to principals with sufficiently privileged Azure resource access; RBAC reduction is tracked separately by SEC-012.
+**Rotation status:** Required for every pre-remediation deployment; procedure documented, execution remains an operator responsibility.
 
 ---
 

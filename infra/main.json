@@ -2627,10 +2627,10 @@
               "type": "string"
             },
             "KernelMemory__ServiceAuthorization__AccessKey1": {
-              "type": "string"
+              "type": "secureString"
             },
             "KernelMemory__ServiceAuthorization__AccessKey2": {
-              "type": "string"
+              "type": "secureString"
             }
           },
           "resources": [
@@ -2647,6 +2647,14 @@
                     {
                       "name": "appinsights-key",
                       "value": "[reference(resourceId('Microsoft.Insights/components', parameters('applicationInsightsName')), '2020-02-02').InstrumentationKey]"
+                    },
+                    {
+                      "name": "service-authorization-key-1",
+                      "value": "[parameters('KernelMemory__ServiceAuthorization__AccessKey1')]"
+                    },
+                    {
+                      "name": "service-authorization-key-2",
+                      "value": "[parameters('KernelMemory__ServiceAuthorization__AccessKey2')]"
                     }
                   ],
                   "registries": [],
@@ -2714,11 +2722,11 @@
                         },
                         {
                           "name": "KernelMemory__ServiceAuthorization__AccessKey1",
-                          "value": "[parameters('KernelMemory__ServiceAuthorization__AccessKey1')]"
+                          "secretRef": "service-authorization-key-1"
                         },
                         {
                           "name": "KernelMemory__ServiceAuthorization__AccessKey2",
-                          "value": "[parameters('KernelMemory__ServiceAuthorization__AccessKey2')]"
+                          "secretRef": "service-authorization-key-2"
                         },
                         {
                           "name": "KernelMemory__DataIngestion__DistributedOrchestration__QueueType",
@@ -2805,14 +2813,6 @@
             "kmServiceId": {
               "type": "string",
               "value": "[resourceId('Microsoft.App/containerApps', parameters('kmServiceName'))]"
-            },
-            "kmServiceAccessKey1": {
-              "type": "string",
-              "value": "[parameters('KernelMemory__ServiceAuthorization__AccessKey1')]"
-            },
-            "kmServiceAccessKey2": {
-              "type": "string",
-              "value": "[parameters('KernelMemory__ServiceAuthorization__AccessKey2')]"
             },
             "kmServiceFQDN": {
               "type": "string",
@@ -3169,20 +3169,6 @@
         "description": "The public IP of the Kernel Memory service."
       },
       "value": "[reference(resourceId('Microsoft.Resources/deployments', format('module-appGateway-{0}', parameters('suffix'))), '2022-09-01').outputs.ipAddress.value]"
-    },
-    "kmServiceAccessKey1": {
-      "type": "string",
-      "metadata": {
-        "description": "Service Access Key 1."
-      },
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('module-containerAppService-{0}', parameters('suffix'))), '2022-09-01').outputs.kmServiceAccessKey1.value]"
-    },
-    "kmServiceAccessKey2": {
-      "type": "string",
-      "metadata": {
-        "description": "Service Access Key 2."
-      },
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('module-containerAppService-{0}', parameters('suffix'))), '2022-09-01').outputs.kmServiceAccessKey2.value]"
     }
   }
 }
