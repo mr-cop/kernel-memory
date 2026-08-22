@@ -64,12 +64,15 @@ After clicking the button, you will be redirected to the Azure portal. You will 
 11. **Web Service Authorization Keys**: These keys should be unique values. We recommend using a random GUID generator like [https://guidgenerator.com/](https://guidgenerator.com/) to generate the values. Note these keys as you will need them to access the Kernel Memory API.
 
     > [!WARNING]
-    > If you want to change the API keys after deployment. You can do this by updating the
-    > `KernelMemory__ServiceAuthorization__AccessKey1` and `KernelMemory__ServiceAuthorization__AccessKey2` > **environment variables** in the Container App.
+    > Rotate both API keys after applying this remediation to an existing deployment because
+    > previous deployment outputs and Container App configuration may have retained their values.
+    > Rotate one key at a time: update `service-authorization-key-1`, deploy a new revision, verify
+    > the replacement, and stop using the old value before repeating the process for
+    > `service-authorization-key-2`.
     >
-    > Refer [to this screenshot](./images/ACA-EnvVar.png) or to the documentation
-    > page: [Manage environment variables on Azure Container Apps](https://learn.microsoft.com/azure/container-apps/environment-variables?tabs=portal)
-    > if you need help finding and changing environment variables.
+    > Refer to [Manage secrets in Azure Container Apps](https://learn.microsoft.com/azure/container-apps/manage-secrets)
+    > for the secret update and revision deployment procedure. Do not put either key directly in
+    > an environment variable; the environment variables must retain their secret references.
 
 12. **Virtual network** and **Subnet** address space and subnet address range parameters are needed to create the Virtual network and Subnet. Make sure that the vnet address space does not conflict with other Virtual networks in your subscription. Review [Azure Virtual Network concepts and best practices](https://learn.microsoft.com/azure/virtual-network/concepts-and-best-practices).
 
