@@ -78,5 +78,10 @@ public class DocumentTest
 
         // Assert - Duplicates
         Assert.Throws<ArgumentOutOfRangeException>(() => Document.ValidateId("-a-+-a-.txt=="));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => Document.ValidateId("."));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Document.ValidateId(".."));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Document.ValidateId("café"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Document.ValidateId(new string('a', 129)));
     }
 }

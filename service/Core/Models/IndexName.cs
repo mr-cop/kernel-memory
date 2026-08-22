@@ -23,9 +23,9 @@ public static class IndexName
         }
 
         defaultName = defaultName?.Trim() ?? string.Empty;
-        if (name == null) { return defaultName; }
+        if (name == null) { return Document.ValidateId(defaultName); }
 
         name = name.Trim();
-        return string.IsNullOrWhiteSpace(name) ? defaultName : name;
+        return Document.ValidateId(string.IsNullOrWhiteSpace(name) ? defaultName : name);
     }
 }

@@ -17,6 +17,97 @@ public class OnDiskFileSystemTest : BaseUnitTestCase
         this._target = new DiskFileSystem(RootDir);
     }
 
+    [Theory]
+    [Trait("Category", "UnitTest")]
+    [InlineData(".")]
+    [InlineData("..")]
+    [InlineData("../outside")]
+    [InlineData("a/../../outside")]
+    [InlineData(@"C:\\outside")]
+    [InlineData("/outside")]
+    [InlineData("index∕outside")]
+    public async Task ItRejectsUnsafeVolumeNames(string volume)
+    {
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => this._target.CreateVolumeAsync(volume));
+    }
+
+    [Theory]
+    [Trait("Category", "UnitTest")]
+    [InlineData(".")]
+    [InlineData("..")]
+    [InlineData("../outside")]
+    [InlineData("a/../../outside")]
+    [InlineData(@"C:\\outside")]
+    [InlineData("/outside")]
+    [InlineData("sub∕outside")]
+    [InlineData("sub\0outside")]
+    public async Task ItRejectsUnsafeRelativePaths(string relPath)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => this._target.CreateDirectoryAsync("safe", relPath));
+    }
+
+    [Fact]
+    [Trait("Category", "UnitTest")]
+    public async Task ItDoesNotFollowDirectorySymlinksOutsideTheStorageRoot()
+    {
+        string testRoot = Path.Combine(Path.GetTempPath(), $"km-root-{Guid.NewGuid():N}");
+        string outside = Path.Combine(Path.GetTempPath(), $"km-outside-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(outside);
+        try
+        {
+            var target = new DiskFileSystem(testRoot);
+            await target.CreateVolumeAsync("safe");
+            string link = Path.Combine(testRoot, "safe", "link");
+            try
+            {
+                Directory.CreateSymbolicLink(link, outside);
+            }
+            catch (Exception e) when (e is UnauthorizedAccessException or PlatformNotSupportedException)
+            {
+                return;
+            }
+
+            await Assert.ThrowsAsync<IOException>(() => target.WriteFileAsync("safe", "link", "sentinel.txt", "blocked"));
+            Assert.False(File.Exists(Path.Combine(outside, "sentinel.txt")));
+        }
+        finally
+        {
+            Directory.Delete(testRoot, true);
+            Directory.Delete(outside, true);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "UnitTest")]
+    public async Task TraversalCannotReadWriteCheckOrDeleteOutsideTheStorageRoot()
+    {
+        string testRoot = Path.Combine(Path.GetTempPath(), $"km-root-{Guid.NewGuid():N}");
+        string outside = Path.Combine(Path.GetTempPath(), $"km-outside-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(outside);
+        string sentinel = Path.Combine(outside, "sentinel.txt");
+        await File.WriteAllTextAsync(sentinel, "must remain");
+        try
+        {
+            var target = new DiskFileSystem(testRoot);
+            await target.CreateVolumeAsync("safe");
+
+            await Assert.ThrowsAsync<ArgumentException>(() => target.WriteFileAsync("safe", $"../../{Path.GetFileName(outside)}", "written.txt", "blocked"));
+            await Assert.ThrowsAsync<ArgumentException>(() => target.ReadFileAsTextAsync("safe", $"../../{Path.GetFileName(outside)}", "sentinel.txt"));
+            await Assert.ThrowsAsync<ArgumentException>(() => target.FileExistsAsync("safe", $"../../{Path.GetFileName(outside)}", "sentinel.txt"));
+            await Assert.ThrowsAsync<ArgumentException>(() => target.DeleteFileAsync("safe", $"../../{Path.GetFileName(outside)}", "sentinel.txt"));
+            await Assert.ThrowsAsync<ArgumentException>(() => target.DeleteDirectoryAsync("safe", $"../../{Path.GetFileName(outside)}"));
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => target.DeleteVolumeAsync(".."));
+
+            Assert.True(File.Exists(sentinel));
+            Assert.Equal("must remain", await File.ReadAllTextAsync(sentinel));
+        }
+        finally
+        {
+            Directory.Delete(testRoot, true);
+            Directory.Delete(outside, true);
+        }
+    }
+
     [Fact]
     [Trait("Category", "UnitTest")]
     public async Task ItCreatesAndDeletesVolumes()

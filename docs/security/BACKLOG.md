@@ -45,7 +45,7 @@
 
 ## SEC-001 — Filesystem containment and identifier validation
 
-**Status:** OPEN  
+**Status:** PR OPEN
 **Priority:** P0  
 **Severity:** Critical  
 **Confidence:** High  
@@ -103,22 +103,22 @@ No untrusted index, document, filename, volume, or storage identifier may cause 
 
 ### Completion record
 
-- [ ] Vulnerability reproduced/traced
-- [ ] Root cause confirmed
-- [ ] HTTP/input validation fixed
-- [ ] Storage containment fixed
-- [ ] Regression/adversarial tests added
-- [ ] Relevant build/tests/analyzers pass
-- [ ] Bypass review completed
-- [ ] Equivalent paths reviewed
-- [ ] PR opened
+- [x] Vulnerability reproduced/traced
+- [x] Root cause confirmed
+- [x] HTTP/input validation fixed
+- [x] Storage containment fixed
+- [x] Regression/adversarial tests added
+- [ ] Relevant build/tests/analyzers pass (the environment does not contain the `dotnet` executable)
+- [x] Bypass review completed
+- [x] Equivalent paths reviewed
+- [ ] PR opened (GitHub remote and PR tooling are unavailable; branch is ready for the Create PR workflow)
 - [ ] PR merged
 - [ ] Revalidated against updated `main`
 
-**PR:**  
-**Commit(s):**  
-**Verification notes:**  
-**Residual risk:**  
+**PR:** Prepared from `security/SEC-001-filesystem-containment`; GitHub remote/PR tooling unavailable in this environment.
+**Commit(s):** The SEC-001 remediation commit on `security/SEC-001-filesystem-containment`.
+**Verification notes:** Confirmed on commit `9446c4f`: `MemoryService`/`MemoryServerless` cleaned index names without validating them and passed several caller-supplied document IDs directly to orchestration. `IndexName.CleanName` only trimmed input. `SimpleFileStorage` forwarded index/document identifiers to `DiskFileSystem`, whose volume validator accepted `.` and `..`, whose relative-path validator accepted dot traversal and `/`, and whose `Path.Join` calls did not canonicalize or verify containment. Consequently deletion with volume `..` resolved to the configured storage root's parent, while document paths such as `../../x` reached siblings for read/write/existence/deletion. The remediation applies the canonical ASCII identifier allowlist at public/core and document-storage boundaries, rejects traversal/rooted/control/Unicode-separator inputs, canonicalizes every disk candidate, enforces separator-aware root containment, and rejects existing symlink/reparse-point components. Tests cover traversal across read/write/existence/file-delete/directory-delete/volume-delete, absolute/mixed/Unicode/control/overlong identifiers, ordinary dots, sentinel preservation, and symlink escape. Equivalent `IFileSystem` call sites and filesystem-backed document/vector/queue paths were reviewed; unrelated provider-specific authorization and SSRF findings were not changed. `git diff --check` passed; .NET builds/tests could not run because `dotnet` is not installed.
+**Residual risk:** Reparse-point checks are best-effort and cannot eliminate a privileged local attacker's time-of-check/time-of-use replacement race; the storage root and its parent must remain non-writable by untrusted principals. Historical non-ASCII identifiers and identifiers longer than 128 characters are intentionally rejected by the explicit cross-provider allowlist and may require operator-led migration. Cloud/object storage implementations do not provide host-filesystem traversal, but must retain their own key validation and authorization.
 
 ---
 

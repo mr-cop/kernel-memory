@@ -160,6 +160,7 @@ public sealed class MemoryService : IKernelMemory
     /// <inheritdoc />
     public Task DeleteDocumentAsync(string documentId, string? index = null, CancellationToken cancellationToken = default)
     {
+        documentId = Document.ValidateId(documentId);
         index = IndexName.CleanName(index, this._defaultIndexName);
         return this._orchestrator.StartDocumentDeletionAsync(documentId: documentId, index: index, cancellationToken);
     }
@@ -170,6 +171,7 @@ public sealed class MemoryService : IKernelMemory
         string? index = null,
         CancellationToken cancellationToken = default)
     {
+        documentId = Document.ValidateId(documentId);
         index = IndexName.CleanName(index, this._defaultIndexName);
         return this._orchestrator.IsDocumentReadyAsync(index: index, documentId, cancellationToken);
     }
@@ -180,6 +182,7 @@ public sealed class MemoryService : IKernelMemory
         string? index = null,
         CancellationToken cancellationToken = default)
     {
+        documentId = Document.ValidateId(documentId);
         index = IndexName.CleanName(index, this._defaultIndexName);
         return this._orchestrator.ReadPipelineSummaryAsync(index: index, documentId, cancellationToken);
     }
@@ -191,6 +194,7 @@ public sealed class MemoryService : IKernelMemory
         string? index = null,
         CancellationToken cancellationToken = default)
     {
+        documentId = Document.ValidateId(documentId);
         var pipeline = new DataPipeline
         {
             Index = IndexName.CleanName(index, this._defaultIndexName),
