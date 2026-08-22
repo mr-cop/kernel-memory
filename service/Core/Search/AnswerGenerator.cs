@@ -57,7 +57,7 @@ internal class AnswerGenerator
     {
         var prompt = this.PreparePrompt(question, result.Facts.ToString(), context);
         var promptSize = this._textGenerator.CountTokens(prompt);
-        this._log.LogInformation("RAG prompt ({0} tokens): {1}", promptSize, prompt);
+        this._log.LogInformation("RAG prompt size: {0} tokens", promptSize);
 
         var tokenUsage = new TokenUsage
         {

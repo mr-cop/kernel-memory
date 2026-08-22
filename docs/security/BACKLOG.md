@@ -185,12 +185,12 @@ A production/external HTTP service must never become anonymously accessible beca
 
 ## SEC-003 — Remove complete RAG prompts from ordinary logs
 
-**Status:** OPEN  
-**Priority:** P0  
-**Severity:** High  
-**Confidence:** High  
-**Branch:** `security/SEC-003-rag-log-redaction`  
-**Dependencies:** None  
+**Status:** PR OPEN
+**Priority:** P0
+**Severity:** High
+**Confidence:** High
+**Branch:** `security/SEC-003-rag-log-redaction`
+**Dependencies:** None
 **Source assessment:** A5
 
 ### Security objective
@@ -225,18 +225,20 @@ Default production logging must not contain user questions, retrieved document c
 
 ### Completion record
 
-- [ ] Finding verified
-- [ ] Unsafe log removed
-- [ ] Nearby logging paths reviewed
-- [ ] Tests added
-- [ ] Telemetry-retention follow-up documented
-- [ ] PR opened
+- [x] Finding verified
+- [x] Unsafe log removed
+- [x] Nearby logging paths reviewed
+- [x] Tests added
+- [x] Telemetry-retention follow-up documented
+- [ ] PR opened (GitHub remote and PR tooling are unavailable; branch is ready for the Create PR workflow)
 - [ ] PR merged
 - [ ] Revalidated
 
-**PR:**  
-**Commit(s):**  
-**Operational follow-up:**  
+**PR:** Prepared from `security/SEC-003-rag-log-redaction`; GitHub remote/PR tooling unavailable in this environment.
+**Commit(s):** The SEC-003 remediation commit on `security/SEC-003-rag-log-redaction`.
+**Verification notes:** Confirmed on base commit `d78dc75`: `AnswerGenerator.GenerateAnswerAsync` assembled the caller's question and retrieved facts into the complete RAG prompt, then emitted that prompt through ordinary `Information` logging before both streaming and non-streaming answer consumption. The same class already routed its other complete prompt and answer diagnostics through `SensitiveDataLogger`, which is disabled by default and can be enabled only in a Development environment. The remediation retains the ordinary prompt token-count diagnostic but removes prompt content from it. Unit tests exercise streamed and collected-complete-answer consumption with independent question and retrieved-fact sentinels and assert that neither reaches default `Information` logs. Nearby core search, prompt-generation, and answer logging paths were reviewed; sensitive prompt/answer diagnostics remain behind the existing development-only sensitive logger. Equivalent provider and ingestion logging paths were searched, but unrelated queue/provider response and search-query logging concerns were not changed. `git diff --check` passed; .NET builds/tests could not run because `dotnet` is not installed.
+**Operational follow-up:** Operators must review retention and deletion requirements for telemetry collected before this remediation because historical logs can contain complete questions, retrieved document content, prompt overrides, and embedded secrets.
+**Residual risk:** Explicitly enabled Development sensitive-data logging intentionally records full prompts and answers and must not feed production telemetry. Model/provider SDKs and external telemetry configuration remain separate trust boundaries and must be configured not to capture request or response bodies. This item does not remediate unrelated sensitive queue payloads, provider response bodies, URLs, identifiers, or vector-search query logging tracked by other security review work.
 
 ---
 
