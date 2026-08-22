@@ -1,6 +1,5 @@
 ﻿// Copyright (c) Microsoft. All rights reserved.
 
-using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.KernelMemory.Configuration;
@@ -28,8 +27,7 @@ public sealed class HttpAuthEndpointFilter : IEndpointFilter
                 return Results.Problem(detail: "Missing API Key HTTP header", statusCode: 401);
             }
 
-            if (!string.Equals(apiKey, this._config.AccessKey1, StringComparison.Ordinal)
-                && !string.Equals(apiKey, this._config.AccessKey2, StringComparison.Ordinal))
+            if (!this._config.IsAccessKeyValid(apiKey.ToString()))
             {
                 return Results.Problem(detail: "Invalid API Key", statusCode: 403);
             }

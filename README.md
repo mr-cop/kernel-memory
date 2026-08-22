@@ -272,7 +272,10 @@ If you want to give the service a quick test, use the following command
 to **start the Kernel Memory Service** using OpenAI:
 
 ```shell
-docker run -e OPENAI_API_KEY="..." -it --rm -p 9001:9001 kernelmemory/service
+docker run -e OPENAI_API_KEY="..." \
+  -e KernelMemory__ServiceAuthorization__AccessKey1="...at least 32 characters..." \
+  -e KernelMemory__ServiceAuthorization__AccessKey2="...a different 32 character key..." \
+  -it --rm -p 9001:9001 kernelmemory/service
 ```
 
 If you prefer using custom settings and services such as Azure OpenAI, Azure

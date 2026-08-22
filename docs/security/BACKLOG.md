@@ -46,6 +46,7 @@
 ## SEC-001 — Filesystem containment and identifier validation
 
 **Status:** PR OPEN
+
 **Priority:** P0  
 **Severity:** Critical  
 **Confidence:** High  
@@ -124,7 +125,7 @@ No untrusted index, document, filename, volume, or storage identifier may cause 
 
 ## SEC-002 — Fail closed when HTTP authentication is disabled
 
-**Status:** OPEN  
+**Status:** PR OPEN
 **Priority:** P0  
 **Severity:** High  
 **Confidence:** High  
@@ -165,18 +166,20 @@ A production/external HTTP service must never become anonymously accessible beca
 
 ### Completion record
 
-- [ ] Finding verified
-- [ ] Fail-closed startup policy implemented
-- [ ] Explicit dev-only escape hatch documented
-- [ ] Shared-key comparison hardened
-- [ ] Tests added
-- [ ] PR opened
+- [x] Finding verified
+- [x] Fail-closed startup policy implemented
+- [x] Explicit dev-only escape hatch documented
+- [x] Shared-key comparison hardened
+- [x] Tests added
+- [ ] PR opened (GitHub remote and PR tooling are unavailable; branch is ready for the Create PR workflow)
 - [ ] PR merged
 - [ ] Revalidated
 
-**PR:**  
-**Commit(s):**  
-**Notes:**  
+**PR:** Prepared from `security/SEC-002-fail-closed-authentication`; GitHub remote/PR tooling unavailable in this environment.
+
+**Commit(s):** The SEC-002 remediation commit on `security/SEC-002-fail-closed-authentication`.
+
+**Notes:** Verified on base commit `108c458`: the checked-in service configuration enabled the web service but disabled `ServiceAuthorization`; `Program` still mapped every data endpoint with `HttpAuthEndpointFilter`, and that filter skipped all credential checks when authorization was disabled. A default or omitted setting therefore exposed upload, retrieval, and destructive HTTP operations anonymously. The remediation enables authentication by default and validates the authorization policy before service dependency construction or endpoint mapping. Disabled authentication is accepted only when both the hosting environment is exactly `Development` and the explicitly unsafe `AllowUnauthenticatedDevelopment` option is true; production, staging, missing, and lookalike environment names fail closed. Presented keys are SHA-256 hashed and compared with both configured rotation-key hashes using fixed-time comparison. Unit tests cover production/external startup rejection, explicit and implicit development modes, default behavior, both valid keys, invalid/revoked/short/empty/oversized/multi-value keys. Azure Container Apps configuration was checked and continues to explicitly enable API-key authentication. Equivalent active service authorization gates and key comparisons were searched; tenant/object authorization remains scoped to SEC-006. `git diff --check` passed; .NET builds/tests could not run because `dotnet` is not installed. Existing authenticated deployments remain configuration-compatible; intentionally anonymous development configurations must add the explicit bypass, while every externally hosted configuration must provide valid keys. Residual risk: shared API keys remain globally privileged bearer credentials until SEC-006/SEC-013; fixed-time digest comparison reduces an avoidable comparison timing signal but does not mitigate key theft, client-side leakage, brute-force attempts, or the absence of request rate limiting.
 
 ---
 

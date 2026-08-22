@@ -21,10 +21,13 @@ with **OpenAPI** enabled.
 If you're looking for a Docker image, we publish a build [here](https://hub.docker.com/r/kernelmemory/service) and
 you can use the [Dockerfile](https://github.com/microsoft/kernel-memory/blob/main/Dockerfile) in the repo for custom builds.
 
-You can test the image in demo mode passing the OPENAI_API_KEY environment variable:
+You can test the image in demo mode by passing the model key and two distinct service access keys:
 
 ```
-docker run -e OPENAI_API_KEY="..." -p 9001:9001 -it --rm kernelmemory/service
+docker run -e OPENAI_API_KEY="..." \
+  -e KernelMemory__ServiceAuthorization__AccessKey1="...at least 32 characters..." \
+  -e KernelMemory__ServiceAuthorization__AccessKey2="...a different 32 character key..." \
+  -p 9001:9001 -it --rm kernelmemory/service
 ```
 
 otherwise for a full setup, after creating a configuration file:
@@ -63,6 +66,17 @@ Configuration settings can be saved in multiple places, each source can also ove
    - `Logging:LogLevel:Default` is set with `Logging__LogLevel__Default`.
    - `KernelMemory:DataIngestion:EmbeddingGeneratorTypes` is an array and for setting its first value use `KernelMemory__DataIngestion__EmbeddingGeneratorTypes__0`.
      If the array contains 2 elements the second would be `__1`, and so on.
+
+## HTTP authentication
+
+The HTTP service requires authentication by default. Configure two distinct access keys of at least
+32 characters using `KernelMemory__ServiceAuthorization__AccessKey1` and
+`KernelMemory__ServiceAuthorization__AccessKey2`. The two active keys permit rotation without downtime.
+
+For local development only, anonymous access requires both
+`ASPNETCORE_ENVIRONMENT=Development` and the explicit
+`KernelMemory__ServiceAuthorization__AllowUnauthenticatedDevelopment=true` setting. This bypass is
+unsafe for shared or externally reachable hosts and the service rejects it in every other environment.
 
 # ▶️ Start the service from source
 
