@@ -1,6 +1,9 @@
 ﻿// Copyright (c) Microsoft. All rights reserved.
 
+using System;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Microsoft.KernelMemory.Configuration;
 
@@ -19,7 +22,13 @@ public class ServiceAuthorizationConfig
     /// <summary>
     /// Whether clients must provide some credentials to interact with the HTTP API.
     /// </summary>
-    public bool Enabled { get; set; } = false;
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>
+    /// Allow the HTTP API to run without authentication when the ASP.NET Core environment is Development.
+    /// This unsafe option is rejected in every other environment.
+    /// </summary>
+    public bool AllowUnauthenticatedDevelopment { get; set; } = false;
 
     /// <summary>
     /// Currently "APIKey" is the only type supported
@@ -62,6 +71,47 @@ public class ServiceAuthorizationConfig
 
         ValidateAccessKey(this.AccessKey1, 1);
         ValidateAccessKey(this.AccessKey2, 2);
+    }
+
+    /// <summary>
+    /// Validate that an HTTP service configuration cannot expose the API anonymously.
+    /// </summary>
+    /// <param name="environmentName">The ASP.NET Core hosting environment name.</param>
+    public void ValidateForWebService(string? environmentName)
+    {
+        if (this.Enabled)
+        {
+            this.Validate();
+            return;
+        }
+
+        if (!this.AllowUnauthenticatedDevelopment
+            || !string.Equals(environmentName, "Development", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ConfigurationException(
+                "KM Web Service: authentication cannot be disabled. For local development only, set " +
+                "ASPNETCORE_ENVIRONMENT=Development and explicitly enable AllowUnauthenticatedDevelopment.");
+        }
+    }
+
+    /// <summary>
+    /// Compare a presented API key with both configured rotation keys using fixed-time comparisons.
+    /// </summary>
+    /// <param name="key">The untrusted key presented by the caller.</param>
+    /// <returns>True when the key matches either configured key.</returns>
+    public bool IsAccessKeyValid(string key)
+    {
+        Span<byte> presentedHash = stackalloc byte[SHA256.HashSizeInBytes];
+        Span<byte> key1Hash = stackalloc byte[SHA256.HashSizeInBytes];
+        Span<byte> key2Hash = stackalloc byte[SHA256.HashSizeInBytes];
+
+        SHA256.HashData(Encoding.UTF8.GetBytes(key), presentedHash);
+        SHA256.HashData(Encoding.UTF8.GetBytes(this.AccessKey1), key1Hash);
+        SHA256.HashData(Encoding.UTF8.GetBytes(this.AccessKey2), key2Hash);
+
+        bool matchesKey1 = CryptographicOperations.FixedTimeEquals(presentedHash, key1Hash);
+        bool matchesKey2 = CryptographicOperations.FixedTimeEquals(presentedHash, key2Hash);
+        return matchesKey1 | matchesKey2;
     }
 
     private static void ValidateAccessKey(string key, int keyNumber)

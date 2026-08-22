@@ -90,6 +90,11 @@ internal static class Program
         KernelMemoryConfig config = appBuilder.Configuration.GetSection("KernelMemory").Get<KernelMemoryConfig>()
                                     ?? throw new ConfigurationException("Unable to load configuration");
 
+        if (config.Service.RunWebService)
+        {
+            config.ServiceAuthorization.ValidateForWebService(appBuilder.Environment.EnvironmentName);
+        }
+
         // Some OpenAPI Explorer/Swagger dependencies
         appBuilder.ConfigureSwagger(config);
 
