@@ -33,7 +33,10 @@ public static class WebAPIEndpoints
         KernelMemoryConfig? kmConfig = null,
         IEndpointFilter[]? filters = null)
     {
-        builder.AddPostUploadEndpoint(apiPrefix, kmConfig?.Service.GetMaxUploadSizeInBytes()).AddFilters(filters);
+        builder.AddPostUploadEndpoint(
+            apiPrefix,
+            kmConfig?.Service.GetMaxUploadSizeInBytes(),
+            kmConfig?.Service.AllowWebPageUploads ?? false).AddFilters(filters);
         builder.AddUploadStatusEndpoint(apiPrefix).AddFilters(filters);
         builder.AddAskEndpoint(apiPrefix, kmConfig?.Service.SendSSEDoneMessage ?? true).AddFilters(filters);
         builder.AddSearchEndpoint(apiPrefix).AddFilters(filters);
@@ -47,7 +50,8 @@ public static class WebAPIEndpoints
     public static RouteHandlerBuilder AddPostUploadEndpoint(
         this IEndpointRouteBuilder builder,
         string apiPrefix = "/",
-        long? maxUploadSizeInBytes = null)
+        long? maxUploadSizeInBytes = null,
+        bool allowWebPageUploads = false)
     {
         RouteGroupBuilder group = builder.MapGroup(apiPrefix);
 
@@ -81,6 +85,12 @@ public static class WebAPIEndpoints
                 {
                     log.LogError(errMsg);
                     return Results.Problem(detail: errMsg, statusCode: 400);
+                }
+
+                if (!allowWebPageUploads && input.Files.Any(file =>
+                        string.Equals(Path.GetExtension(file.FileName), FileExtensions.WebPageUrl, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return Results.Problem(detail: "Web page URL uploads are disabled", statusCode: 400);
                 }
 
                 try

@@ -40,6 +40,12 @@ public class ServiceConfig
     /// Note: this applies only to KM HTTP service.
     /// </summary>
     public long? MaxUploadSizeMb { get; set; } = null;
+
+    /// <summary>
+    /// Whether the public HTTP upload endpoint accepts .url files. Disabled by default because a URL
+    /// upload causes the ingestion worker to make an outbound request.
+    /// </summary>
+    public bool AllowWebPageUploads { get; set; } = false;
 }
 
 public static partial class ServiceConfigExtensions

@@ -300,7 +300,7 @@ Service credentials must not be exposed through deployment outputs, deployment h
 
 ## SEC-005 — Harden web/.url ingestion against SSRF and unbounded downloads
 
-**Status:** OPEN  
+**Status:** PR OPEN
 **Priority:** P0  
 **Severity:** High  
 **Confidence:** High  
@@ -354,20 +354,21 @@ Untrusted document/web input must not make the service connect to loopback, priv
 
 ### Completion record
 
-- [ ] Vulnerability reproduced/traced
-- [ ] `.url` exposure decision documented
-- [ ] Transport-level destination policy implemented
-- [ ] Redirect policy implemented
-- [ ] DNS/rebinding handling implemented
-- [ ] Response/time limits implemented
-- [ ] Adversarial tests added
-- [ ] PR opened
+- [x] Vulnerability reproduced/traced
+- [x] `.url` exposure decision documented
+- [x] Transport-level destination policy implemented
+- [x] Redirect policy implemented
+- [x] DNS/rebinding handling implemented
+- [x] Response/time limits implemented
+- [x] Adversarial tests added
+- [ ] PR opened (GitHub remote and PR tooling are unavailable; branch is ready for the Create PR workflow)
 - [ ] PR merged
 - [ ] Revalidated
 
-**PR:**  
-**Commit(s):**  
-**Residual network-policy assumptions:**  
+**PR:** Prepared from `security/SEC-005-ssrf-url-ingestion`; GitHub remote/PR tooling unavailable in this environment.
+**Commit(s):** The SEC-005 remediation commit on `security/SEC-005-ssrf-url-ingestion`.
+**Verification notes:** Verified on base commit `80e2df6`: an authenticated caller could upload a `.url` file or call `ImportWebPageAsync`; the extraction handler passed its contents to the default `WebScraper`. The API validation only compared textual IPv4 prefixes, permitted HTTP, did not resolve hostnames, and was bypassed by direct `.url` upload. `WebScraper` used a default redirect-following `HttpClient`, buffered the entire response without a limit, and had no request deadline. This allowed direct, DNS-based, alternate-address, and redirect SSRF as well as unbounded downloads. The remediation disables `.url` files at the public upload boundary by default, requires HTTPS in the fetch transport, resolves and rejects any non-public IPv4/IPv6 destination at every hop, disables automatic redirects, pins the default transport connection to a validated DNS result, preserves normal TLS hostname verification, applies a 30-second request/connect deadline, limits redirects to five and bodies to 10 MiB while streaming, and restricts response media types. Unit tests cover loopback, private, link-local/metadata, IPv6 ULA/link-local/multicast, IPv4-mapped IPv6, public addresses, HTTP, private redirects, chunked oversized bodies, and valid bounded HTTPS content. Equivalent default `IWebScraper` construction and `.url` ingestion paths were reviewed; provider API clients and operator-supplied custom scrapers are separate trusted configuration and were not changed. `git diff --check` passed; .NET builds/tests could not run because `dotnet` is not installed.
+**Residual network-policy assumptions:** Operators enabling `AllowWebPageUploads` must restrict service egress as defence in depth. A caller-supplied `HttpClient` or custom `IWebScraper` is trusted startup configuration and must provide equivalent DNS pinning; the built-in scraper still performs destination, redirect, protocol, size, type and deadline checks with a supplied client, but cannot control that client's connection resolution. DNS answers containing any prohibited address fail closed, which can reject mixed public/private deployments. The fixed limits are intentionally conservative and not yet configurable; broader centralized limit configuration belongs to SEC-008.
 
 ---
 
