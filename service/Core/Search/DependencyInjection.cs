@@ -3,6 +3,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.KernelMemory.Search;
+using Microsoft.KernelMemory.SecureRetrieval;
 
 // ReSharper disable once CheckNamespace - reduce number of "using" statements
 namespace Microsoft.KernelMemory;
@@ -50,6 +51,11 @@ public static partial class KernelMemoryBuilderExtensions
 [Experimental("KMEXP05")]
 public static partial class DependencyInjection
 {
+    public static IServiceCollection AddSecureRetrievalAnswerGenerator(this IServiceCollection services)
+    {
+        return services.AddSingleton<ISecureAnswerGenerator, SecureRetrievalAnswerGenerator>();
+    }
+
     public static IServiceCollection AddDefaultSearchClient(
         this IServiceCollection services, SearchClientConfig? config = null)
     {
