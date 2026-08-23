@@ -13,12 +13,15 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Identity.Web;
 using Microsoft.KernelMemory.AI;
 using Microsoft.KernelMemory.Configuration;
 using Microsoft.KernelMemory.Diagnostics;
 using Microsoft.KernelMemory.DocumentStorage;
 using Microsoft.KernelMemory.MemoryStorage;
+using Microsoft.KernelMemory.Microsoft365Retrieval;
 using Microsoft.KernelMemory.Pipeline;
+using Microsoft.KernelMemory.Security;
 using Microsoft.KernelMemory.Service.AspNetCore;
 
 // KM Configuration:
@@ -89,6 +92,20 @@ internal static class Program
         // Read KM settings, needed before building the app.
         KernelMemoryConfig config = appBuilder.Configuration.GetSection("KernelMemory").Get<KernelMemoryConfig>()
                                     ?? throw new ConfigurationException("Unable to load configuration");
+        Microsoft365RetrievalConfig m365Config = appBuilder.Configuration
+            .GetSection("KernelMemory:Microsoft365Retrieval").Get<Microsoft365RetrievalConfig>() ?? new();
+        m365Config.Validate();
+
+        if (m365Config.Enabled)
+        {
+            appBuilder.Services.AddMicrosoftIdentityWebApi(appBuilder.Configuration.GetSection("AzureAd"))
+                .EnableTokenAcquisitionToCallDownstreamApi();
+            appBuilder.Services.AddAuthorization();
+            appBuilder.Services.AddHttpContextAccessor();
+            appBuilder.Services.AddScoped<IRequestIdentityProvider, HttpRequestIdentityProvider>();
+            appBuilder.Services.AddMicrosoft365Retrieval(m365Config);
+            appBuilder.Services.AddSecureRetrievalAnswerGenerator();
+        }
 
         if (config.Service.RunWebService)
         {
@@ -154,6 +171,12 @@ internal static class Program
 
         if (config.Service.RunWebService)
         {
+            if (m365Config.Enabled)
+            {
+                app.UseAuthentication();
+                app.UseAuthorization();
+            }
+
             if (enableCORS) { app.UseCors(CORSPolicyName); }
 
             app.UseSwagger(config);
@@ -175,6 +198,7 @@ internal static class Program
 
             // Add HTTP endpoints using minimal API (https://learn.microsoft.com/aspnet/core/fundamentals/minimal-apis)
             app.AddKernelMemoryEndpoints("/", config, [errorFilter, authFilter]);
+            if (m365Config.Enabled) { app.AddSecureRetrievalEndpoints(); }
 
             // Health probe
             app.MapGet("/health", () => Results.Ok("Service is running."))

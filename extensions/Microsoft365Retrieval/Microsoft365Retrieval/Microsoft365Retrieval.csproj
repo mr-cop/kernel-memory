@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>Microsoft.KernelMemory.Microsoft365Retrieval</AssemblyName>
+    <RootNamespace>Microsoft.KernelMemory.Microsoft365Retrieval</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../service/Abstractions/Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Identity.Web.TokenAcquisition" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Microsoft365Retrieval.UnitTests" />
+  </ItemGroup>
+</Project>

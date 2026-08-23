@@ -14,10 +14,12 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Service.AspNetCore\Service.AspNetCore.csproj" />
+        <ProjectReference Include="..\..\extensions\Microsoft365Retrieval\Microsoft365Retrieval\Microsoft365Retrieval.csproj" />
     </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" />
+        <PackageReference Include="Microsoft.Identity.Web" />
         <PackageReference Include="Swashbuckle.AspNetCore" />
     </ItemGroup>
 
